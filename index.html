@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHOC Meeting Sign-In Portal</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>BGHS CHOC</h1>
+            <p>Meeting Sign-In Portal</p>
+            <p style="font-size: 0.9em; margin: 5px 0;">Room 316 • 2025-2026</p>
+            <div id="status-bar">
+                <span id="current-time"></span>
+                <span id="sign-in-status">Sign-in: Closed</span>
+                <span id="sync-indicator" style="font-size: 0.8em; color: #10b981; display: none;">🔄 Synced</span>
+            </div>
+        </header>
+
+        <!-- Officer Login Modal -->
+        <div id="officer-modal" class="modal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h2>🏥 CHOC Staff Access</h2>
+                <input type="password" id="officer-code" placeholder="Enter officer code">
+                <button onclick="verifyOfficer()">Access</button>
+            </div>
+        </div>
+
+        <!-- Officer Dashboard -->
+        <div id="officer-dashboard" class="hidden">
+            <h2>🏥 CHOC Staff Dashboard</h2>
+            <button onclick="backToMainMenu()" style="margin-bottom: 20px;">← Back to Main Menu</button>
+            <div class="dashboard-section">
+                <h3>Member Sign-In Window Control</h3>
+                <label>Start Time: <input type="time" id="start-time"></label>
+                <label>End Time: <input type="time" id="end-time"></label>
+                <button onclick="updateSignInWindow()">📅 Update Window</button>
+                <button onclick="toggleSignIn()" id="toggle-btn">🔄 Enable Sign-In</button>
+            </div>
+
+            <div class="dashboard-section">
+                <h3>Member Management</h3>
+                <button onclick="viewMembers()">👥 View Members</button>
+                <button onclick="clearMembers()">🗑️ Clear All Members</button>
+                <button onclick="exportSpreadsheet()">📊 Export Spreadsheet</button>
+            </div>
+
+            <div class="dashboard-section">
+                <h3>Device Security</h3>
+                <button onclick="resetDeviceSignIns()">🔄 Reset Device Sign-ins</button>
+                <p style="font-size: 0.9em; color: #6c757d; margin-top: 10px;">
+                    Clears the list of devices that have signed in, allowing them to sign in again.
+                </p>
+            </div>
+
+            <div class="dashboard-section">
+                <h3>Geofencing Control</h3>
+                <button onclick="setMeetingLocation()" id="location-btn">📍 Set Meeting Location</button>
+                <button onclick="toggleGeofencing()" id="geofence-btn">🔒 Enable Geofencing</button>
+
+                <div style="margin: 15px 0;">
+                    <label for="distance-slider" style="display: block; margin-bottom: 8px; font-weight: 600;">
+                        📏 Maximum Distance: <span id="distance-value">100</span> meters
+                    </label>
+                    <input type="range" id="distance-slider" min="10" max="500" value="100" step="10"
+                        style="width: 100%; margin-bottom: 5px;" onchange="updateGeofenceDistance()">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8em; color: #6c757d;">
+                        <span>10m</span>
+                        <span>500m</span>
+                    </div>
+                </div>
+
+                <div id="location-info"
+                    style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px; font-size: 0.9em;">
+                    <div id="current-location-display">Current location: Not set</div>
+                    <div id="geofence-status">Geofencing: Disabled</div>
+                </div>
+                <p style="font-size: 0.9em; color: #6c757d; margin-top: 10px;">
+                    Restricts sign-ins to within the specified distance of the meeting location. Settings sync
+                    automatically across
+                    all devices.
+                </p>
+            </div>
+
+            <div id="member-list" class="member-list hidden">
+                <h4>🧡 Registered Members</h4>
+                <div id="members-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Member Sign-In Form -->
+    <div id="member-signin" class="hidden">
+        <h2>🏥 Member Sign-In</h2>
+        <button onclick="backToMainMenu()" style="margin-bottom: 15px;">← Back to Main Menu</button>
+        <div id="location-help"
+            style="background: #fff3cd; border: 1px solid #ffeaa7; padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 0.9em; display: none;">
+            📱 <strong>Mobile users:</strong> If location isn't working, please:
+            <br>• Allow location access when prompted
+            <br>• <strong>Safari users:</strong> Go to Settings > Safari > Location Services > Website Settings
+            <br>• Check your browser settings for location permissions
+            <br>• Make sure you're within 100m of the meeting location
+            <br>• <strong>Safari may require HTTPS</strong> - try Chrome if issues persist
+        </div>
+        <p style="color: #6c757d; margin-bottom: 20px;">Welcome to CHOC! Please fill out your information below.</p>
+        <form id="signin-form">
+            <input type="text" id="full-name" placeholder="Full Name" required>
+            <input type="text" id="student-id" placeholder="Student ID" required>
+            <select id="grade-level" required>
+                <option value="">Select Grade Level</option>
+                <option value="9">9th Grade</option>
+                <option value="10">10th Grade</option>
+                <option value="11">11th Grade</option>
+                <option value="12">12th Grade</option>
+            </select>
+            <button type="submit">🧡 Sign In to CHOC</button>
+        </form>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="main-menu">
+        <div id="device-status"
+            style="background: linear-gradient(135deg, #ffffff, #f8fafc); padding: 15px; border-radius: 12px; margin-bottom: 12px; font-size: 0.9em; color: #1e293b; border: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(30, 64, 175, 0.15); font-weight: 600;">
+            <span id="device-status-text">Device Status: Checking...</span>
+        </div>
+        <div id="location-status"
+            style="background: linear-gradient(135deg, #ffffff, #f8fafc); padding: 15px; border-radius: 12px; margin-bottom: 18px; font-size: 0.9em; color: #1e293b; border: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(30, 64, 175, 0.15); font-weight: 600;">
+            <span id="location-status-text">Location: Checking...</span>
+            <button onclick="requestLocationPermission()" id="location-request-btn"
+                style="margin-top: 8px; padding: 8px 15px; font-size: 0.9em; background: #ff6b35; color: white; border: none; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold;">
+                📍 Check My Location
+            </button>
+
+        </div>
+        <button onclick="showOfficerModal()">🔐 Staff Access</button>
+        <button onclick="showMemberSignIn()" id="member-btn" disabled>🧡 Member Sign-In</button>
+    </div>
+
+    <!-- Messages -->
+    <div id="message" class="message hidden"></div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
